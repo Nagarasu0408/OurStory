@@ -1,93 +1,129 @@
-# CoWrite — Collaborative Story Writing Platform
+# Collaborative Story Writing Platform
 
-A collaborative online book-writing platform where multiple authors can create story rooms, write together in real time, protect each author's writing blocks, and publish completed books.
+A real-time collaborative book-writing platform where multiple authors can create, join, and write stories together in a shared online workspace. Each user has an individual account, while story rooms allow teams of writers to co-author the same book using a Word-style editor.
 
-## Tech stack
+## Overview
 
-- **Frontend:** React, TypeScript, Vite
-- **Backend:** Node.js, Express
-- **Database:** MongoDB with Mongoose
-- **Editor (planned):** Tiptap
-- **Real-time collaboration (planned):** Yjs + WebSocket provider
-- **Authentication (planned):** JWT + refresh tokens
+The platform brings together collaborative writing, author attribution, controlled editing, and a public book library. Writers can work together in real time, see shared content, and publish completed books once they meet the platform's page-count requirements.
 
-## Prerequisites
+## Key Features
 
-- Node.js 20 or later
-- npm
-- MongoDB local instance or MongoDB Atlas connection string
+### User Accounts & Profiles
+- Individual user registration and login.
+- Personal author profile and writing activity.
+- Dashboard for personal books, drafts, and joined story rooms.
 
-## Setup
+### Collaborative Story Rooms
+- Create a room for a new book or story.
+- Invite multiple users to collaborate.
+- Manage room members and their access permissions.
+- Multiple authors can work on the same book simultaneously.
+- Automatically save writing progress.
 
-From the project root:
+### Word-Style Writing Editor
+- Rich-text editing experience inspired by Microsoft Word.
+- Formatting tools such as bold, italic, underline, headings, and paragraph alignment.
+- Chapter and page organization.
+- Word count and book preview.
+- Autosave and undo/redo support.
+- Real-time updates for collaborators.
 
-```bash
-npm run install:all
-```
+### Line / Writing-Block Ownership
+- Each line or writing block can be associated with its author.
+- When a user starts editing a block, it can be locked to that user.
+- Other collaborators can view the block but cannot edit or delete it while locked.
+- Writers can continue working on other available blocks.
+- Author attribution and editing history help track contributions.
 
-Create the backend environment file:
+> **Implementation note:** For reliable collaboration across different screen sizes, the editor should store uniquely identified paragraphs or writing blocks rather than relying only on visual line wrapping. A custom locking and permission layer can enforce block ownership.
 
-```bash
-cp server/.env.example server/.env
-```
+### Book Publishing
+- Books can remain private drafts while authors collaborate.
+- Publishing requires a minimum of **5 pages**.
+- A book can contain a maximum of **200 pages**.
+- Validate page count before publishing.
+- Published books appear in the public library with their title, cover, description, genre, and contributor credits.
 
-On Windows PowerShell:
+### Public Book Library
+- Browse and discover published books.
+- View book details and contributor profiles.
+- Like, favorite, and react to books.
+- Search or filter books by title and genre.
 
-```powershell
-Copy-Item server/.env.example server/.env
-```
+## User Workflow
 
-Update `MONGO_URI` in `server/.env` with your MongoDB connection string.
+1. Sign up or log in.
+2. Open the personal dashboard.
+3. Create a book and collaborative story room.
+4. Invite other authors.
+5. Open the shared editor and write together in real time.
+6. Organize the content into chapters and review the book.
+7. Meet the 5–200 page publishing requirement.
+8. Publish the book to the public library.
+9. Readers can discover the book and react to it.
 
-Start both applications:
+## Suggested Technology Stack
 
-```bash
-npm run dev
-```
+| Layer | Technology |
+|---|---|
+| Frontend | React + TypeScript |
+| UI | Tailwind CSS + shadcn/ui |
+| Rich-text editor | Tiptap |
+| Collaborative editing | Yjs + WebSocket provider |
+| Backend | Node.js + Express |
+| Authentication | JWT + refresh tokens |
+| Database | MongoDB |
+| Real-time events | Socket.IO / WebSockets |
+| Book export | PDF and EPUB |
+| Deployment | Vercel + Render / AWS |
 
-- Frontend: http://localhost:5173
-- Backend health check: http://localhost:5000/api/health
+## Core Data Models
 
-You can also start them separately:
+- **Users** — account credentials, profile, author information.
+- **Books** — title, description, cover, owner, status, and metadata.
+- **Rooms** — book workspace, members, roles, and permissions.
+- **Chapters** — book ID, chapter title, and order.
+- **Writing Blocks** — unique block ID, text, author ID, lock owner, and timestamps.
+- **Invitations** — invited user, room, and invitation status.
+- **Reactions** — user, book, reaction type, and comments.
+- **Collaboration Events** — edit activity, revisions, and audit history.
 
-```bash
-npm run dev:server
-npm run dev:client
-```
+## Main Pages
 
-## Current implementation
+- Login / Signup
+- User Dashboard
+- Create Book
+- Story Rooms and Invitations
+- Collaborative Book Editor
+- Book Preview and Publishing
+- Public Book Library
+- Book Details and Author Profiles
 
-This first foundation step includes:
-- React + TypeScript + Vite frontend.
-- Express backend.
-- Optional MongoDB connection.
-- API health-check endpoint.
-- Environment variable examples.
-- Basic responsive landing/dashboard shell.
+## Development Roadmap
 
-Authentication, books, story rooms, the rich-text editor, real-time collaboration, block locking, and publishing will be added in the following development steps.
+### Phase 1 — MVP
+- User authentication
+- Create books and story rooms
+- Invite and manage collaborators
+- Rich-text editor
+- Real-time collaborative writing
+- Writing-block ownership and locking
+- Autosave
+- Page-count validation and publishing
+- Public library with basic reactions
 
-## Project layout
+### Phase 2 — Enhancements
+- Version history and restore points
+- Comments and suggestions
+- PDF / EPUB export
+- Advanced search and genre filters
+- Notifications and contributor analytics
+- Grammar and writing assistance
 
-```text
-cowrite-platform/
-├── client/
-│   ├── src/
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── styles.css
-│   ├── index.html
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts
-├── server/
-│   ├── src/
-│   │   ├── config/db.js
-│   │   ├── routes/health.routes.js
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── .env.example
-│   └── package.json
-├── .gitignore
-└── package.json
-```
+## Project Goal
+
+Build a welcoming online space where people can write books together, contribute their own ideas, protect each author's writing from unwanted edits, and publish collaborative stories for readers.
+
+## License
+
+Choose and add a license (for example, MIT) before making the repository open source.
