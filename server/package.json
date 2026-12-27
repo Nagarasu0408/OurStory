@@ -1,0 +1,28 @@
+{
+  "name": "cowrite-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+  "dev": "nodemon src/server.js",
+  "start": "node src/server.js",
+  "dev:collab": "nodemon src/collaboration.mjs"
+},
+  "dependencies": {
+    "@hocuspocus/server": "^4.11.0",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "express-validator": "^7.3.2",
+    "helmet": "^8.3.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.24.15",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}

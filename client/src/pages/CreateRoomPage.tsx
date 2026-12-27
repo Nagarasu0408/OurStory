@@ -1,0 +1,114 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { apiRequest } from "../lib/api";
+import type { Book } from "../types/book";
+import type { StoryRoom } from "../types/room";
+
+export default function CreateRoomPage() {
+  const navigate = useNavigate();
+  const [books, setBooks] = useState<Book[]>([]);
+  const [name, setName] = useState("");
+  const [bookId, setBookId] = useState("");
+  const [loadingBooks, setLoadingBooks] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadBooks() {
+      try {
+        const result = await apiRequest<Book[]>("/books", { signal: controller.signal });
+        const drafts = (result.data ?? []).filter((book) => book.status === "draft");
+        setBooks(drafts);
+        if (drafts.length > 0) setBookId(drafts[0]._id);
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          setError(err instanceof Error ? err.message : "Unable to load your books.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoadingBooks(false);
+      }
+    }
+
+    void loadBooks();
+    return () => controller.abort();
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSaving(true);
+
+    try {
+      const result = await apiRequest<StoryRoom>("/rooms", {
+        method: "POST",
+        body: JSON.stringify({ name, bookId })
+      });
+      if (!result.data?._id) throw new Error("The room was created, but its details were not returned.");
+      navigate(`/rooms/${result.data._id}`, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create story room.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="dashboard-shell">
+      <header className="dashboard-topbar">
+        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="button button-quiet" to="/profile">← Back to profile</Link>
+      </header>
+
+      <section className="form-page">
+        <div className="auth-kicker">COLLABORATION WORKSPACE</div>
+        <h1>Create a story room.</h1>
+        <p className="page-description">Choose one of your draft books and create a shared room for your writing team.</p>
+
+        <form className="book-form-panel" onSubmit={handleSubmit}>
+          <label htmlFor="room-name">Room name <span className="required">*</span></label>
+          <input
+            id="room-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            minLength={2}
+            maxLength={100}
+            placeholder="E.g. The Midnight Story Team"
+            required
+          />
+
+          <label htmlFor="room-book">Choose a draft book <span className="required">*</span></label>
+          {loadingBooks ? (
+            <div className="room-inline-loading"><span className="loader" />Loading your draft books...</div>
+          ) : books.length > 0 ? (
+            <select id="room-book" value={bookId} onChange={(event) => setBookId(event.target.value)} required>
+              {books.map((book) => (
+                <option key={book._id} value={book._id}>{book.title} · {book.genre}</option>
+              ))}
+            </select>
+          ) : (
+            <div className="room-no-books">
+              <p>You need a draft book before creating a story room.</p>
+              <Link className="text-link" to="/books/new">＋ Create a book first</Link>
+            </div>
+          )}
+
+          <div className="room-note">
+            <strong>How room access works</strong>
+            <span>You'll be the room owner. You can add registered CoWrite users by email or share the room code. Members join as writers by default.</span>
+          </div>
+
+          {error && <p className="form-error" role="alert">{error}</p>}
+
+          <div className="form-actions">
+            <Link className="button button-quiet" to="/profile">Cancel</Link>
+            <button className="button button-primary" type="submit" disabled={saving || loadingBooks || books.length === 0 || !bookId}>
+              {saving ? "Creating room..." : "Create story room"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  );
+}
