@@ -28,6 +28,10 @@ OurStory aims to provide a seamless writing experience with synchronized editing
 
 The platform focuses on making collaborative storytelling simple, organized, and accessible.
 
+<img src="./Images/mermaid-diagram.png" align="center" />
+
+
+
 ## ✨ Features
 
 ### 👤 User Authentication
