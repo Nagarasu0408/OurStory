@@ -1,7 +1,7 @@
+<h1  align="center"> OurStory — Collaborative Story Writing Platform </h1>
+# 
+
 <p align="center">
-# OurStory — Collaborative Story Writing Platform
-
-
   <strong>Write Together. Create Stories. Build Worlds.</strong>
 </p>
 
