@@ -36,7 +36,7 @@ export default function SignupPage() {
   return (
     <main className="auth-layout">
       <Link className="brand auth-brand" to="/">
-        <span className="brand-mark">C</span><span>cowrite</span>
+        <span className="brand-mark">O</span><span>ourstory</span>
       </Link>
       <section className="auth-card">
         <div className="auth-kicker">START WRITING TOGETHER</div>

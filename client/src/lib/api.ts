@@ -23,7 +23,7 @@ export async function apiRequest<T>(
       }
     });
   } catch {
-    throw new Error("Cannot connect to CoWrite server. Check that the backend is running.");
+    throw new Error("Cannot connect to OurStory server. Check that the backend is running.");
   }
 
   const data = (await response.json().catch(() => ({}))) as ApiResponse<T>;

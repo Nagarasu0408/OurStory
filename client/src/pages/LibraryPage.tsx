@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import TextAlign from "@tiptap/extension-text-align";
+import { richKit } from "../lib/rich";
 import { apiRequest } from "../lib/api";
 import Cover from "../components/Cover";
 import { useAuth } from "../auth/AuthContext";
@@ -10,7 +9,7 @@ import "./library.css";
 
 type Block = { type: string; attrs?: { level?: number }; text?: string; content?: Block[] };
 type Item = {
-  _id: string; words: number; version: number; reads: number; rating: number; content?: { content: Block[] };
+  _id: string; words: number; version: number; reads: number; rating: number; content?: { content: Block[]; attrs?: { template?: string } };
   book: { _id: string; title: string; description: string; genre: string; coverImageUrl?: string; owner: { name: string } };
 };
 type Stats = {
@@ -40,7 +39,7 @@ function Shell({ children, extra, wide }: { children: React.ReactNode; extra?: R
   return (
     <main className={`lib${wide ? " is-wide" : ""}`}>
       <nav>
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
         <Link className="on" to="/library">⌂ Home</Link>
         <Link to="/profile"><i className="lib-face">{user?.name.slice(0, 1).toUpperCase()}</i> Profile</Link>
         <Link to="/books/new">＋ New book</Link>
@@ -154,7 +153,7 @@ export function ReaderPage() {
   }, [popup]);
 
   const editor = useEditor({
-    extensions: [StarterKit, TextAlign.configure({ types: ["heading", "paragraph"] })],
+    extensions: richKit(false),
     editable: false,
     editorProps: { attributes: { class: "lib-prose" } }
   });
@@ -231,7 +230,7 @@ export function ReaderPage() {
         {chapters.map((c, i) => <button key={i} className={c === chapter ? "on" : ""} onClick={() => setPage(c.page)}>{i + 1}. {c.title}</button>)}
       </>
     }>
-      <article className="lib-read">
+      <article className={`lib-read tpl-${data?.content?.attrs?.template ?? "blank"}`}>
         {(error || problem) && <p role="alert">{error || problem}</p>}
         <header>
           <div><small>{data?.book.title}</small><h1>{chapter?.title ?? data?.book.title}</h1></div>

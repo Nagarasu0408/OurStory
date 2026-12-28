@@ -139,7 +139,7 @@ export default function RoomDetailsPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
         <Link className="button button-quiet" to="/profile">← Back to profile</Link>
       </header>
 
@@ -165,7 +165,7 @@ export default function RoomDetailsPage() {
           <div>
             <span className="room-panel-label">ROOM INVITE CODE</span>
             <strong className="room-code">{room.roomCode}</strong>
-            <p>Share this code with another registered CoWrite user so they can join this room.</p>
+            <p>Share this code with another registered OurStory user so they can join this room.</p>
           </div>
           <button className="button button-primary" type="button" onClick={copyRoomCode}>
             {copied ? "Copied!" : "Copy code"}
@@ -178,7 +178,7 @@ export default function RoomDetailsPage() {
         {isOwner && (
           <section className="room-panel">
             <div className="room-section-title">
-              <div><h2>Invite a collaborator</h2><p>Add an existing CoWrite user by their account email.</p></div>
+              <div><h2>Invite a collaborator</h2><p>Add an existing OurStory user by their account email.</p></div>
             </div>
             <form className="room-invite-form" onSubmit={handleInvite}>
               <input
@@ -193,7 +193,7 @@ export default function RoomDetailsPage() {
                 {inviting ? "Adding..." : "Add writer"}
               </button>
             </form>
-            <p className="field-hint">The user must already have a CoWrite account. Email notifications will be added later.</p>
+            <p className="field-hint">The user must already have a OurStory account. Email notifications will be added later.</p>
           </section>
         )}
 

@@ -4,6 +4,7 @@ const writingBlockController = require("../controllers/writingBlock.controller")
 const {
   createRoom,
   getMyRooms,
+  getPublicRooms,
   getRoomById,
   joinRoomByCode,
   addMemberByEmail,
@@ -16,6 +17,7 @@ const router = express.Router();
 router.use(requireAuth);
 
 router.get("/", getMyRooms);
+router.get("/public", getPublicRooms);
 router.post("/", createRoom);
 router.post("/join", joinRoomByCode);
 router.get("/:roomId", getRoomById);

@@ -4,6 +4,7 @@ export type RoomUser = {
   _id: string;
   name: string;
   email: string;
+  avatar?: string;
 };
 
 export type RoomBook = {
@@ -12,6 +13,7 @@ export type RoomBook = {
   genre: BookGenre;
   status: "draft" | "published";
   coverImageUrl?: string;
+  template?: string;
 };
 
 export type RoomMember = {
@@ -26,6 +28,7 @@ export type StoryRoom = {
   book: RoomBook;
   owner: RoomUser;
   roomCode: string;
+  isPublic?: boolean;
   members: RoomMember[];
   createdAt: string;
   updatedAt: string;

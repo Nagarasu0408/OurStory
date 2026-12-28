@@ -41,6 +41,7 @@ const bookSchema = new mongoose.Schema(
       maxlength: 1000,
       default: ""
     },
+    template: { type: String, enum: ["blank", "poem", "comic", "novel", "professional", "kids"], default: "blank" },
     status: {
       type: String,
       enum: ["draft", "published"],

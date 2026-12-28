@@ -15,6 +15,8 @@ export type User = {
   email: string;
   role: "user" | "admin";
   createdAt: string;
+  avatar?: string;
+  bio?: string;
 };
 
 type AuthContextValue = {
@@ -23,6 +25,7 @@ type AuthContextValue = {
   signUp: (input: { name: string; email: string; password: string }) => Promise<void>;
   signIn: (input: { email: string; password: string }) => Promise<void>;
   signOut: () => Promise<void>;
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -80,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signUp, signIn, signOut }),
+    () => ({ updateUser: setUser, user, loading, signUp, signIn, signOut }),
     [user, loading, signUp, signIn, signOut]
   );
 

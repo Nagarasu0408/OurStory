@@ -1,3 +1,4 @@
+import ProfileEditor from "../components/ProfileEditor";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -12,7 +13,7 @@ function BookCard({ book }: { book: Book }) {
         {book.coverImageUrl ? (
           <img src={book.coverImageUrl} alt="" />
         ) : (
-          <div className="book-cover-placeholder"><span>CoWrite</span><strong>{book.title.slice(0, 1).toUpperCase()}</strong></div>
+          <div className="book-cover-placeholder"><span>OurStory</span><strong>{book.title.slice(0, 1).toUpperCase()}</strong></div>
         )}
       </div>
       <div className="book-card-content">
@@ -30,9 +31,9 @@ function RoomCard({ room }: { room: StoryRoom }) {
     <Link className="room-card" to={`/rooms/${room._id}`}>
       <div className="room-card-icon">✍</div>
       <div className="room-card-content">
-        <div className="room-card-topline"><span>{room.book.genre}</span><span>{room.members.length + 1} people</span></div>
-        <h3>{room.name}</h3>
-        <p>Book: {room.book.title}</p>
+        <div className="room-card-topline"><span>{room.book?.genre || "General writing"}</span><span>{(room.members?.length ?? 0) + 1} people</span></div>
+        <h3>{room.name || "Untitled room"}</h3>
+        <p>Book: {room.book?.title || "No book details yet"}</p>
         <span className="book-updated">Room code: {room.roomCode}</span>
       </div>
       <span className="room-card-arrow">↗</span>
@@ -45,6 +46,7 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const [books, setBooks] = useState<Book[]>([]);
   const [rooms, setRooms] = useState<StoryRoom[]>([]);
+  const [publicRooms, setPublicRooms] = useState<StoryRoom[]>([]);
   const [loadingBooks, setLoadingBooks] = useState(true);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [bookError, setBookError] = useState("");
@@ -84,6 +86,7 @@ export default function DashboardPage() {
   useEffect(() => {
     void loadBooks();
     void loadRooms();
+    apiRequest<StoryRoom[]>("/rooms/public").then((result) => setPublicRooms(result.data ?? [])).catch(() => setPublicRooms([]));
   }, [loadBooks, loadRooms]);
 
   async function handleLogout() {
@@ -121,7 +124,7 @@ export default function DashboardPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
         <div className="profile-actions">
           <Link className="button button-quiet" to="/library">Home</Link>
           <div className="user-avatar">{user?.name.slice(0, 1).toUpperCase()}</div>
@@ -133,9 +136,9 @@ export default function DashboardPage() {
       <section className="dashboard-content">
         <div className="dashboard-welcome dashboard-welcome-books">
           <div>
-            <div className="profile-face">{user?.name.slice(0, 1).toUpperCase()}</div>
             <h1>{user?.name}</h1>
-            <p>Your books, drafts and story rooms.</p>
+            <p>{user?.bio || "Tell other writers about yourself."}</p>
+            <ProfileEditor />
           </div>
           <Link className="button button-primary create-book-button" to="/books/new">＋ Create a book</Link>
         </div>
@@ -204,6 +207,11 @@ export default function DashboardPage() {
               <Link className="button button-primary" to="/rooms/new">Create your first room</Link>
             </div>
           )}
+        </section>
+
+        <section className="rooms-dashboard-section public-discovery">
+          <div className="section-heading"><div><span className="cinema-eyebrow">THE OPEN STORYVERSE</span><h2>Public story rooms</h2><p>Meet other writers. Join a shared manuscript. Add your voice to the story.</p></div><span className="live-pill">● OPEN TO ALL MEMBERS</span></div>
+          {publicRooms.length ? <div className="rooms-grid">{publicRooms.map((room) => <RoomCard key={room._id} room={room} />)}</div> : <div className="public-empty"><span>✦</span><h3>The next great story starts here.</h3><p>No public rooms yet. Create one and let every OurStory member write with you.</p><Link className="button button-primary" to="/rooms/new">＋ Start a public story</Link></div>}
         </section>
 
         <div className="dashboard-lower-grid">

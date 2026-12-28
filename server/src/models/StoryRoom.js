@@ -41,6 +41,7 @@ const storyRoomSchema = new mongoose.Schema(
       required: true,
       index: true
     },
+    isPublic: { type: Boolean, default: false, index: true },
     roomCode: {
       type: String,
       required: true,

@@ -9,7 +9,7 @@ function isMember(room, userId) {
 }
 
 function hasRoomAccess(room, userId) {
-  return room.owner._id.toString() === userId.toString() || isMember(room, userId);
+  return room.owner._id.toString() === userId.toString() || isMember(room, userId) || room.isPublic === true;
 }
 
 async function makeUniqueRoomCode() {
@@ -23,15 +23,15 @@ async function makeUniqueRoomCode() {
 
 function populatedRoomQuery() {
   return [
-    { path: "book", select: "title genre status coverImageUrl" },
-    { path: "owner", select: "name email" },
-    { path: "members.user", select: "name email" }
+    { path: "book", select: "title genre status coverImageUrl template" },
+    { path: "owner", select: "name email avatar" },
+    { path: "members.user", select: "name email avatar" }
   ];
 }
 
 async function createRoom(req, res, next) {
   try {
-    const { bookId, name } = req.body;
+    const { bookId, name, isPublic = false } = req.body;
 
     if (!mongoose.isValidObjectId(bookId)) {
       return res.status(400).json({ success: false, message: "Choose a valid book." });
@@ -71,6 +71,7 @@ async function createRoom(req, res, next) {
       book: book._id,
       owner: req.user._id,
       roomCode,
+      isPublic: Boolean(isPublic),
       members: []
     });
 
@@ -104,6 +105,14 @@ async function getMyRooms(req, res, next) {
   } catch (error) {
     return next(error);
   }
+}
+
+
+async function getPublicRooms(req, res, next) {
+  try {
+    const rooms = await StoryRoom.find({ isPublic: true }).sort({ updatedAt: -1 }).limit(100).populate(populatedRoomQuery());
+    return res.status(200).json({ success: true, data: rooms });
+  } catch (error) { return next(error); }
 }
 
 async function getRoomById(req, res, next) {
@@ -315,6 +324,7 @@ async function removeMember(req, res, next) {
 module.exports = {
   createRoom,
   getMyRooms,
+  getPublicRooms,
   getRoomById,
   joinRoomByCode,
   addMemberByEmail,

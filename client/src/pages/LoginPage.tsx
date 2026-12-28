@@ -29,7 +29,7 @@ export default function LoginPage() {
   return (
     <main className="auth-layout">
       <Link className="brand auth-brand" to="/">
-        <span className="brand-mark">C</span><span>cowrite</span>
+        <span className="brand-mark">O</span><span>ourstory</span>
       </Link>
       <section className="auth-card">
         <div className="auth-kicker">WELCOME BACK</div>
@@ -61,7 +61,7 @@ export default function LoginPage() {
             {submitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
-        <p className="auth-switch">New to CoWrite? <Link to="/signup">Create an account</Link></p>
+        <p className="auth-switch">New to OurStory? <Link to="/signup">Create an account</Link></p>
       </section>
       <p className="auth-footnote">Your next chapter starts here.</p>
     </main>

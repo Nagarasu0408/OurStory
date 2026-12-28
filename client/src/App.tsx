@@ -14,7 +14,7 @@ import LibraryPage, { ReaderPage } from "./pages/LibraryPage";
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
-  if (loading) return <main className="center-screen"><div className="loader" />Loading CoWrite...</main>;
+  if (loading) return <main className="center-screen"><div className="loader" />Loading OurStory...</main>;
   return <Navigate to={user ? "/library" : "/login"} replace />;
 }
 

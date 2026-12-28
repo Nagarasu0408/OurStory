@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
+import { TEMPLATES } from "../lib/tools";
 import { BOOK_GENRES, type Book, type BookInput } from "../types/book";
 
 export default function CreateBookPage() {
@@ -11,6 +12,7 @@ export default function CreateBookPage() {
     genre: "Fiction",
     coverImageUrl: ""
   });
+  const [template, setTemplate] = useState("blank");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -26,7 +28,7 @@ export default function CreateBookPage() {
     try {
       const result = await apiRequest<Book>("/books", {
         method: "POST",
-        body: JSON.stringify(form)
+        body: JSON.stringify({ ...form, template })
       });
 
       if (!result.data?._id) {
@@ -44,7 +46,7 @@ export default function CreateBookPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
         <Link className="button button-quiet" to="/profile">← Back to profile</Link>
       </header>
 
@@ -54,6 +56,15 @@ export default function CreateBookPage() {
         <p className="page-description">Start with the details. You can keep this book as a draft while you build your story.</p>
 
         <form className="book-form-panel" onSubmit={handleSubmit}>
+          <label>Choose a template</label>
+          <div className="pick">
+            {Object.entries(TEMPLATES).map(([key, t]) => (
+              <button key={key} type="button" aria-pressed={template === key} className={`pick-card pick-${key}`} onClick={() => setTemplate(key)}>
+                <i aria-hidden="true" /><b>{t.name}</b><span>{t.about}</span>
+              </button>
+            ))}
+          </div>
+
           <label htmlFor="book-title">Book title <span className="required">*</span></label>
           <input
             id="book-title"

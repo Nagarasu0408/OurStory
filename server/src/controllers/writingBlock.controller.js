@@ -15,7 +15,7 @@ function getRoomRole(room, userId) {
     (item) => item.user.toString() === currentUserId
   );
 
-  return member ? member.role : null;
+  return member ? member.role : (room.isPublic ? "writer" : null);
 }
 
 async function getAccessibleRoom(roomId, userId) {

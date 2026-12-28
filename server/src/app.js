@@ -20,6 +20,8 @@ app.use(
     credentials: true
   })
 );
+// Published books carry their pictures, so this one route accepts a larger body.
+app.use(/^\/api\/rooms\/[^/]+\/publish$/, express.json({ limit: "12mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

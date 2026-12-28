@@ -1,0 +1,44 @@
+.rich { display: contents; }
+.ms-bar select { background: #101a30; color: #dbe2f0; border: 1px solid #2a3858; border-radius: 8px; padding: 5px; }
+.ms-bar input[type=color] { width: 34px; height: 32px; border: 0; background: none; }
+.tpl { position: fixed; z-index: 50; inset: 50% auto auto 50%; translate: -50% -50%; width: min(620px, 92vw); max-height: 85dvh; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 22px; background: #101a30; border: 1px solid #f2c66d; border-radius: 16px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .6); }
+.tpl h3 { grid-column: 1 / -1; margin: 0; }
+.ms .tpl button { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid #2a3858; text-align: left; }
+.ms-prose img, .lib-prose img { max-width: 100%; height: auto; border-radius: 6px; }
+.ms-prose table, .lib-prose table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.ms-prose td, .ms-prose th, .lib-prose td, .lib-prose th { border: 1px solid #56648a; padding: 8px; vertical-align: top; }
+[data-shape] { display: flex; align-items: center; justify-content: center; min-height: 90px; width: min(240px, 100%); margin-inline: auto; padding: 16px; border: 2px solid #f2c66d; text-align: center; }
+[data-shape=circle] { width: 180px; height: 180px; border-radius: 50%; }
+[data-shape=bubble] { border-radius: 50%; border-bottom-left-radius: 4px; }
+[data-shape=burst] { border: 0; min-height: 150px; background: #f2c66d; color: #171207; font-weight: 800; clip-path: polygon(50% 0, 63% 25%, 93% 12%, 80% 40%, 100% 60%, 74% 67%, 80% 96%, 53% 78%, 30% 100%, 28% 70%, 0 68%, 20% 45%, 5% 18%, 36% 26%); }
+[data-shape=arrow] { border: 0; background: #2a3858; clip-path: polygon(0 25%, 68% 25%, 68% 0, 100% 50%, 68% 100%, 68% 75%, 0 75%); }
+ul[data-type=taskList] { list-style: none; padding-left: 0; }
+ul[data-type=taskList] li { display: flex; gap: 8px; }
+.tpl-script .ms-prose, .tpl-script .lib-prose { font-family: "Courier New", monospace; }
+.tpl-comic .ms-prose, .tpl-comic .lib-prose { font-family: "Comic Sans MS", "Comic Neue", cursive; }
+.tpl-kids .ms-prose, .tpl-kids .lib-prose { font-family: "Comic Sans MS", "Comic Neue", cursive; font-size: 24px; }
+@media print { body * { visibility: hidden; } .ms-sheet, .ms-sheet * { visibility: visible; color: #000 !important; } .ms-sheet { position: absolute; inset: 0 auto auto 0; } .ms-shell, .ms, .ms-desk { height: auto !important; overflow: visible !important; display: block !important; } body::before, body::after { display: none; } }
+.avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; object-fit: cover; border: 2px solid #f2c66d; background: #101a30; color: #f2c66d; font-weight: 700; }
+.pw-faces .avatar { margin-left: -8px; }
+.ms-prose > [data-author] { box-shadow: none; }
+.ms-prose > [data-author]::before { width: 24px; height: 24px; right: calc(100% + 10px); border-radius: 50%; display: grid; place-items: center; background: #1d2a47; color: #f2c66d; opacity: .55; }
+.ms-prose > [data-author]:hover::before { opacity: 1; }
+.collaboration-carets__caret { border-color: #f2c66d; }
+.collaboration-carets__selection { background: rgb(242 198 109 / .22); }
+.caret-tag { position: absolute; bottom: 100%; left: -2px; display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; background: #101a30; border: 1px solid #f2c66d; border-radius: 999px 999px 999px 4px; color: #fff; font: 600 11px/1 system-ui, sans-serif; white-space: nowrap; user-select: none; }
+.caret-tag img, .caret-tag i { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #f2c66d; color: #171207; font-style: normal; }
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.pick-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; text-align: left; background: #101a30; color: #dbe2f0; border: 1px solid #2a3858; border-radius: 12px; cursor: pointer; }
+.pick-card[aria-pressed=true] { border-color: #f2c66d; box-shadow: 0 0 0 2px #f2c66d; }
+.pick-card i { height: 110px; border-radius: 6px; background: #f4f1e8 repeating-linear-gradient(transparent 0 11px, #b9b3a2 11px 13px) content-box; padding: 14px 12px; }
+.pick-blank i { background: #f4f1e8; }
+.pick-poem i { padding-inline: 34px; }
+.pick-comic i { background: conic-gradient(#f2c66d 25%, #6f8fd6 0 50%, #df7c6b 0 75%, #7cc4a4 0) content-box, #f4f1e8; }
+.pick-kids i { background: radial-gradient(circle at 50% 40%, #f2c66d 24px, transparent 25px), #bfe0f5; }
+.profile-edit { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 18px; }
+.profile-edit > div { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex: 1; min-width: 240px; }
+.profile-edit label { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.profile-edit input, .profile-edit textarea { width: 100%; max-width: 420px; padding: 9px; background: #0c1324; color: #dbe2f0; border: 1px solid #2a3858; border-radius: 8px; font: inherit; }
+.tpl-poem .ms-prose, .tpl-poem .lib-prose { font-style: italic; line-height: 2; }
+.tpl-professional .ms-prose, .tpl-professional .lib-prose { font-family: system-ui, "Segoe UI", sans-serif; font-size: 17px; }
+.tpl-novel .ms-prose p, .tpl-novel .lib-prose p { text-indent: 1.5em; text-align: justify; }

@@ -25,6 +25,7 @@ async function createBook(req, res, next) {
 
     const book = await Book.create({
       ...getEditableFields(req.body),
+      template: req.body.template,
       owner: req.user._id,
       status: "draft"
     });

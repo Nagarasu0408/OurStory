@@ -3,7 +3,7 @@ import { Plugin } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 
-export type Author = { id: string; name: string; color: string };
+export type Author = { id: string; name: string; color: string; avatar: string };
 
 const othersLines = (doc: Node, me: string) => {
   const lines: string[] = [];
@@ -19,7 +19,7 @@ export const LineOwnership = Extension.create<{ me: string; editAll: boolean; on
 
   addGlobalAttributes() {
     return [{
-      types: ["paragraph", "heading", "bulletList", "orderedList", "blockquote", "codeBlock", "horizontalRule"],
+      types: ["paragraph", "heading", "bulletList", "orderedList", "blockquote", "codeBlock", "horizontalRule", "image", "table", "taskList", "shape"],
       attributes: {
         authorId: {
           default: null,

@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
-import TextAlign from "@tiptap/extension-text-align";
+import RichBar from "./RichBar";
+import { richKit } from "../lib/rich";
+import { TEMPLATES } from "../lib/tools";
 import { apiRequest } from "../lib/api";
 import { LineOwnership, type Author } from "../lib/lineOwnership";
+import Avatar from "../components/Avatar";
 import Cover from "../components/Cover";
 import type { StoryRoom } from "../types/room";
 import "./editor.css";
@@ -86,12 +88,37 @@ function Canvas({ book, roomId, title, isOwner, me, authors, provider, canEdit }
     return () => shared.unobserve(update);
   }, [shared]);
 
+  const settings = provider.document.getMap<string>("settings");
+  const [template, setTemplate] = useState(book.template ?? "blank");
+  useEffect(() => {
+    const update = () => setTemplate(settings.get("template") ?? book.template ?? "blank");
+    settings.observe(update);
+    update();
+    return () => settings.unobserve(update);
+  }, [settings]);
+
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ undoRedo: false, trailingNode: false }),
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
+      ...richKit(true),
       Collaboration.configure({ document: provider.document }),
-      CollaborationCaret.configure({ provider, user: me }),
+      CollaborationCaret.configure({
+        provider,
+        user: me,
+        // The cursor carries the writer's picture and name.
+        render: (user) => {
+          const caret = document.createElement("span");
+          caret.className = "collaboration-carets__caret";
+          const tag = document.createElement("span");
+          tag.className = "caret-tag";
+          const face = document.createElement(user.avatar ? "img" : "i");
+          if (user.avatar) (face as HTMLImageElement).src = user.avatar;
+          else face.textContent = String(user.name).slice(0, 1).toUpperCase();
+          tag.append(face, String(user.name));
+          caret.append(tag);
+          return caret;
+        },
+        selectionRender: () => ({ class: "collaboration-carets__selection" })
+      }),
       LineOwnership.configure({
         me: me.id,
         editAll: isOwner,
@@ -129,53 +156,65 @@ function Canvas({ book, roomId, title, isOwner, me, authors, provider, canEdit }
     }
   });
 
+  useEffect(() => {
+    const start = TEMPLATES[book.template ?? "blank"];
+    if (!editor || !synced || !isOwner || !start || settings.has("template") || !editor.isEmpty) return;
+    settings.set("template", book.template ?? "blank");
+    editor.commands.setContent({ type: "doc", content: start.content });
+  }, [editor, synced, isOwner, settings, book.template]);
+
   if (!editor || !info) return null;
 
   const chain = () => editor.chain().focus();
-  const tools: [string, string, () => void, boolean?][] = [
-    ["↶", "Undo", () => chain().undo().run()],
-    ["↷", "Redo", () => chain().redo().run()],
-    ["Text", "Normal text", () => chain().setParagraph().run(), editor.isActive("paragraph")],
-    ["Chapter", "Chapter title", () => chain().toggleHeading({ level: 1 }).run(), editor.isActive("heading", { level: 1 })],
-    ["Scene", "Scene title", () => chain().toggleHeading({ level: 2 }).run(), editor.isActive("heading", { level: 2 })],
-    ["B", "Bold", () => chain().toggleBold().run(), editor.isActive("bold")],
-    ["I", "Italic", () => chain().toggleItalic().run(), editor.isActive("italic")],
-    ["U", "Underline", () => chain().toggleUnderline().run(), editor.isActive("underline")],
-    ["• List", "Bullet list", () => chain().toggleBulletList().run(), editor.isActive("bulletList")],
-    ["❝", "Quote", () => chain().toggleBlockquote().run(), editor.isActive("blockquote")],
-    ["Left", "Align left", () => chain().setTextAlign("left").run()],
-    ["Center", "Align center", () => chain().setTextAlign("center").run()],
-    ["Justify", "Justify", () => chain().setTextAlign("justify").run()]
-  ];
-  const color = new Map(authors.map((a) => [a.id, a]));
-  const ownerCss = authors.map((a) =>
-    `.ms-prose > [data-author="${a.id}"]{--owner:${a.color}}.ms-prose > [data-author="${a.id}"]::before{content:${JSON.stringify(a.id === me.id ? "You" : a.name.split(" ")[0])}}`
-  ).join("");
+
+  const applyTemplate = (key: string) => {
+    const selected = TEMPLATES[key];
+    if (!selected || !editor) return;
+    settings.set("template", key);
+    editor.commands.setContent({ type: "doc", content: selected.content });
+    setTemplate(key);
+    setNotice(`${selected.name} template applied`);
+  };
 
   const publish = async () => {
+    if (!editor || !synced) return;
     setPublishing(true);
     try {
-      await apiRequest(`/rooms/${roomId}/publish`, { method: "POST", body: JSON.stringify({ content: editor.getJSON() }) });
-      setNotice("Published. The library now has the latest version.");
+      const result = await apiRequest(`/rooms/${roomId}/publish`, {
+        method: "POST",
+        body: JSON.stringify({ content: editor.getJSON() })
+      });
+      if (!result.data) throw new Error(result.message || "Could not publish this manuscript.");
+      setNotice("Manuscript published successfully");
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Publish failed.");
+      setNotice(err instanceof Error ? err.message : "Publishing failed");
     } finally {
       setPublishing(false);
     }
   };
 
   const addNote = () => {
-    const { from, to } = editor.state.selection;
-    if (!draft.trim()) return;
-    shared.push([{ id: crypto.randomUUID(), name: me.name, quote: editor.state.doc.textBetween(from, to, " ").slice(0, 140), text: draft.trim() }]);
+    const text = draft.trim();
+    if (!text) return setNotice("Write a comment first.");
+    const selection = editor.state.selection;
+    const quote = selection.empty ? "" : editor.state.doc.textBetween(selection.from, selection.to, " ");
+    shared.push([{ id: `${Date.now()}-${me.id}`, name: me.name, quote, text }]);
     setDraft("");
+    setNotice("Comment added");
   };
+  const safeAuthors = authors?.length ? authors : [me];
+  const primaryAuthor = safeAuthors[0] ?? me;
+  const color = new Map(safeAuthors.map((a) => [a.id, a]));
+  const ownerCss = safeAuthors.map((a) => {
+    const face = a.avatar ? `content:"";background:url(${a.avatar}) center/cover` : `content:${JSON.stringify(a.name.slice(0, 1).toUpperCase())}`;
+    return `.ms-prose > [data-author="${a.id}"]::before{${face}}`;
+  }).join("");
 
   return (
-    <main className="ms-shell">
+    <main className={`ms-shell tpl-${template}`}>
       <header className="pw-top">
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
-        <div className="pw-faces">{authors.map((a) => <i key={a.id} title={a.name} style={{ borderColor: a.color }}>{a.name.slice(0, 2).toUpperCase()}</i>)}</div>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
+        <div className="pw-faces">{safeAuthors.map((a) => <Avatar key={a.id} name={a.name} src={a.avatar} />)}</div>
         <Link to="/library">Library</Link>
         <Link className="pw-outline" to={`/rooms/${roomId}`}>Share</Link>
         {isOwner && <button type="button" className="pw-publish" disabled={publishing || !synced} onClick={() => void publish()}>{publishing ? "Publishing…" : "Publish"}</button>}
@@ -184,10 +223,7 @@ function Canvas({ book, roomId, title, isOwner, me, authors, provider, canEdit }
       <div className={`ms${focus ? " is-focus" : ""}`}>
         <style>{ownerCss}</style>
         <div className="ms-bar" role="toolbar" aria-label="Formatting">
-          {tools.map(([label, name, run, active]) => (
-            <button key={name} type="button" title={name} aria-label={name} className={active ? "on" : ""}
-              disabled={!editor.isEditable} onMouseDown={(e) => e.preventDefault()} onClick={run}>{label}</button>
-          ))}
+          <RichBar editor={editor} onTemplate={applyTemplate} notify={setNotice} />
           <button type="button" onClick={() => setFocus(!focus)}>{focus ? "Show panels" : "Focus"}</button>
         </div>
 
@@ -218,9 +254,9 @@ function Canvas({ book, roomId, title, isOwner, me, authors, provider, canEdit }
           </div>
           {tab === "book" ? (
             <div className="ms-book">
-              <Cover title={title} author={authors[0].name} url={book.coverImageUrl} />
+              <Cover title={title} author={primaryAuthor.name} url={book.coverImageUrl} />
               <dl>
-                <dt>Author</dt><dd>{authors[0].name}</dd>
+                <dt>Author</dt><dd>{primaryAuthor.name}</dd>
                 <dt>Genre</dt><dd>{book.genre}</dd>
                 <dt>Target words</dt><dd>{target.toLocaleString()}</dd>
                 <dt>Status</dt><dd>{book.status === "published" ? "Published" : "In progress"}</dd>
@@ -232,7 +268,7 @@ function Canvas({ book, roomId, title, isOwner, me, authors, provider, canEdit }
               <label>Word goal <input type="number" min={100} step={500} value={target} onChange={(e) => setTarget(Number(e.target.value) || 100)} /></label>
               <h2>Writers</h2>
               {[...color.values()].map((a) => (
-                <p key={a.id} className="ms-writer"><i style={{ background: a.color }} />{a.name}<span>{info.counts[a.id] ?? 0} words</span></p>
+                <p key={a.id} className="ms-writer"><Avatar name={a.name} src={a.avatar} size={28} />{a.name}<span>{info.counts[a.id] ?? 0} words</span></p>
               ))}
             </>
           ) : (

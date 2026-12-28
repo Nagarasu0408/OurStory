@@ -19,7 +19,7 @@ function getRoomRole(room, userId) {
   if (room.owner.toString() === id) return "owner";
 
   const member = room.members.find((item) => item.user.toString() === id);
-  return member ? member.role : null;
+  return member ? member.role : (room.isPublic ? "writer" : null);
 }
 
 async function authenticateWritingBlock({ token, documentName, connectionConfig, requestHeaders }) {

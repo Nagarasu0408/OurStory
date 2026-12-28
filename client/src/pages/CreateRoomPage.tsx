@@ -9,6 +9,7 @@ export default function CreateRoomPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [name, setName] = useState("");
   const [bookId, setBookId] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [loadingBooks, setLoadingBooks] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +44,7 @@ export default function CreateRoomPage() {
     try {
       const result = await apiRequest<StoryRoom>("/rooms", {
         method: "POST",
-        body: JSON.stringify({ name, bookId })
+        body: JSON.stringify({ name, bookId, isPublic })
       });
       if (!result.data?._id) throw new Error("The room was created, but its details were not returned.");
       navigate(`/rooms/${result.data._id}`, { replace: true });
@@ -57,14 +58,14 @@ export default function CreateRoomPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
         <Link className="button button-quiet" to="/profile">← Back to profile</Link>
       </header>
 
       <section className="form-page">
         <div className="auth-kicker">COLLABORATION WORKSPACE</div>
-        <h1>Create a story room.</h1>
-        <p className="page-description">Choose one of your draft books and create a shared room for your writing team.</p>
+        <h1>Create a story <em>universe.</em></h1>
+        <p className="page-description">Give your story a home. Invite the world in, or keep the circle close.</p>
 
         <form className="book-form-panel" onSubmit={handleSubmit}>
           <label htmlFor="room-name">Room name <span className="required">*</span></label>
@@ -94,9 +95,14 @@ export default function CreateRoomPage() {
             </div>
           )}
 
+          <label className="public-room-toggle">
+            <input type="checkbox" checked={isPublic} onChange={(event) => setIsPublic(event.target.checked)} />
+            <span><strong>Open story · Public room</strong><small>Every signed-in OurStory writer can discover this room and write together in the manuscript.</small></span>
+          </label>
+
           <div className="room-note">
             <strong>How room access works</strong>
-            <span>You'll be the room owner. You can add registered CoWrite users by email or share the room code. Members join as writers by default.</span>
+            <span>You're the room host. Public rooms are discoverable by all signed-in writers; private rooms stay invite-only. Everyone joining a public room can contribute to the shared manuscript.</span>
           </div>
 
           {error && <p className="form-error" role="alert">{error}</p>}

@@ -5,8 +5,6 @@ import { apiRequest } from "../lib/api";
 import type { StoryRoom } from "../types/room";
 import ManuscriptEditor from "./ManuscriptEditor";
 
-const COLORS = ["#9b8afb", "#48b8a7", "#e6a45c", "#df7c9b", "#5d9bd8", "#8fbf5a"];
-
 export default function RoomEditorPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const { user } = useAuth();
@@ -21,7 +19,7 @@ export default function RoomEditorPage() {
 
   const authors = useMemo(() => {
     if (!room) return [];
-    return [room.owner, ...room.members.map((m) => m.user)].map((u, i) => ({ id: u._id, name: u.name, color: COLORS[i % COLORS.length] }));
+    return [room.owner, ...room.members.map((m) => m.user)].map((u) => ({ id: u._id, name: u.name, color: "#f2c66d", avatar: u.avatar ?? "" }));
   }, [room]);
   const me = authors.find((a) => a.id === user?.id);
 

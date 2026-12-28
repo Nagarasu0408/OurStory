@@ -109,7 +109,7 @@ export default function BookDetailsPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">C</span><span>cowrite</span></Link>
+        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
         <Link className="button button-quiet" to="/profile">← My books</Link>
       </header>
 

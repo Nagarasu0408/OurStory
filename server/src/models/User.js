@@ -22,6 +22,8 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false
     },
+    avatar: { type: String, default: "", maxlength: 80000 },
+    bio: { type: String, default: "", trim: true, maxlength: 300 },
     role: {
       type: String,
       enum: ["user", "admin"],
@@ -40,6 +42,8 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     name: this.name,
     email: this.email,
     role: this.role,
+    avatar: this.avatar,
+    bio: this.bio,
     createdAt: this.createdAt
   };
 };
