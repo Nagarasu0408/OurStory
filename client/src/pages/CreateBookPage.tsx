@@ -46,7 +46,7 @@ export default function CreateBookPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
+        <Link className="brand" to="/library"><img className="brand-logo" src="/ourstory-mark.png" alt="" /><span>ourstory</span></Link>
         <Link className="button button-quiet" to="/profile">← Back to profile</Link>
       </header>
 

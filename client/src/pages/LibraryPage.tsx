@@ -39,7 +39,7 @@ function Shell({ children, extra, wide }: { children: React.ReactNode; extra?: R
   return (
     <main className={`lib${wide ? " is-wide" : ""}`}>
       <nav>
-        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
+        <Link className="brand" to="/library"><img className="brand-logo" src="/ourstory-mark.png" alt="" /><span>ourstory</span></Link>
         <Link className="on" to="/library">⌂ Home</Link>
         <Link to="/profile"><i className="lib-face">{user?.name.slice(0, 1).toUpperCase()}</i> Profile</Link>
         <Link to="/books/new">＋ New book</Link>
@@ -122,10 +122,50 @@ function paginate(blocks: Block[]) {
   return pages;
 }
 
+type ReaderTheme = "midnight" | "paper" | "sepia";
+type ReaderTypeface = "literary" | "modern";
+type ReaderPreferences = { theme: ReaderTheme; typeface: ReaderTypeface; size: number; lineSpacing: string };
+
+function readReaderPreferences(key: string): ReaderPreferences {
+  const defaults: ReaderPreferences = { theme: "midnight", typeface: "literary", size: 21, lineSpacing: "1.75" };
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(key) || "{}");
+    return {
+      theme: ["midnight", "paper", "sepia"].includes(saved.theme) ? saved.theme : defaults.theme,
+      typeface: saved.typeface === "modern" ? "modern" : defaults.typeface,
+      size: Number.isInteger(saved.size) ? Math.min(27, Math.max(15, saved.size)) : defaults.size,
+      lineSpacing: ["1.55", "1.75", "1.95"].includes(saved.lineSpacing) ? saved.lineSpacing : defaults.lineSpacing
+    };
+  } catch { return defaults; }
+}
+
+function readSavedNumber(key: string, fallback: number) {
+  try {
+    const value = Number(window.localStorage.getItem(key));
+    return Number.isFinite(value) && value > 0 ? value : fallback;
+  } catch { return fallback; }
+}
+
+function readSavedList(key: string): number[] {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value.filter((n): n is number => Number.isInteger(n) && n > 0) : [];
+  } catch { return []; }
+}
+
+export function ReaderRoute() {
+  const { bookId } = useParams();
+  return <ReaderPage key={bookId ?? "reader"} />;
+}
+
 export function ReaderPage() {
   const { bookId } = useParams();
   const { data, error } = useLive<Item>(`/library/${bookId}`);
-  const [page, setPage] = useState(1);
+  const pageKey = `ourstory:reader-page:${bookId}`;
+  const bookmarkKey = `ourstory:reader-bookmarks:${bookId}`;
+  const preferenceKey = `ourstory:reader-preferences:${bookId}`;
+  const savedPreferences = readReaderPreferences(preferenceKey);
+  const [page, setPage] = useState(() => readSavedNumber(pageKey, 1));
   const [stats, setStats] = useState<Stats | null>(null);
   const [text, setText] = useState("");
   const [isPrivate, setPrivate] = useState(false);
@@ -135,9 +175,29 @@ export function ReaderPage() {
 
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(false);
-  const [size, setSize] = useState(21);
+  const [size, setSize] = useState(savedPreferences.size);
+  const [theme, setTheme] = useState<ReaderTheme>(savedPreferences.theme);
+  const [typeface, setTypeface] = useState<ReaderTypeface>(savedPreferences.typeface);
+  const [lineSpacing, setLineSpacing] = useState(savedPreferences.lineSpacing);
+  const [bookmarks, setBookmarks] = useState<number[]>(() => readSavedList(bookmarkKey));
+  const [speaking, setSpeaking] = useState(false);
   const [popup, setPopup] = useState<Stats["comments"][number] | null>(null);
   const seen = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    setPage(readSavedNumber(pageKey, 1));
+    setBookmarks(readSavedList(bookmarkKey));
+  }, [bookId, pageKey, bookmarkKey]);
+  useEffect(() => {
+    if (!data) return;
+    try { window.localStorage.setItem(pageKey, String(current)); } catch { /* storage may be disabled */ }
+  }, [data, pageKey, current]);
+  useEffect(() => {
+    try { window.localStorage.setItem(bookmarkKey, JSON.stringify(bookmarks)); } catch { /* storage may be disabled */ }
+  }, [bookmarkKey, bookmarks]);
+  useEffect(() => {
+    try { window.localStorage.setItem(preferenceKey, JSON.stringify({ theme, typeface, size, lineSpacing })); } catch { /* storage may be disabled */ }
+  }, [preferenceKey, theme, typeface, size, lineSpacing]);
 
   // Float a newly arrived comment from another reader for a few seconds.
   useEffect(() => {
@@ -158,7 +218,7 @@ export function ReaderPage() {
     editorProps: { attributes: { class: "lib-prose" } }
   });
   useEffect(() => {
-    if (editor && data?.content) editor.commands.setContent({ type: "doc", content: pages[current - 1] });
+    if (editor && data?.content) editor.commands.setContent({ type: "doc", content: pages[current - 1] ?? [] });
   }, [editor, data?.version, data?.book._id, current]);
 
   const sheet = useRef<HTMLDivElement>(null);
@@ -194,6 +254,27 @@ export function ReaderPage() {
     else if (sheet.current) sheet.current.style.transform = "";
   };
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(target.tagName))) return;
+      if (event.key === "ArrowRight") { event.preventDefault(); turn(1); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); turn(-1); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  useEffect(() => {
+    if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+    }
+  }, [current]);
+  useEffect(() => () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }, []);
+
   const send = useCallback(async (path: string, method: string, body?: object) => {
     const result = await apiRequest<Stats>(`/library/${bookId}${path}`, { method, body: body && JSON.stringify(body) });
     setProblem("");
@@ -204,21 +285,47 @@ export function ReaderPage() {
     [send, current]
   );
   useEffect(() => {
+    if (!data) return;
     void ping();
     const timer = setInterval(ping, 4000);
     return () => clearInterval(timer);
-  }, [ping]);
+  }, [ping, data]);
 
   const act = (path: string, method: string, body?: object) =>
     send(path, method, body).then(ping).catch((e: Error) => setProblem(e.message));
   const here = stats?.comments.filter((c) => c.page === current) ?? [];
   const marked = [...new Set(stats?.comments.map((c) => c.page))].filter((p) => p <= pages.length).sort((a, b) => a - b);
   const others = stats?.readingNow.filter((r) => r.page === current).length ?? 0;
-
   const chapters = pages.flatMap((blocks, i) =>
     blocks.filter((b) => b.type === "heading" && b.attrs?.level === 1).map((b) => ({ title: words(b), page: i + 1 })));
-  const progress = Math.round((current / pages.length) * 100);
+  const progress = data ? Math.round((current / Math.max(pages.length, 1)) * 100) : 0;
   const chapter = [...chapters].reverse().find((c) => c.page <= current);
+  const isBookmarked = bookmarks.includes(current);
+  const currentPageText = (pages[current - 1] ?? []).map(words).join(" ").trim();
+
+  function toggleBookmark() {
+    setBookmarks((saved) => saved.includes(current) ? saved.filter((n) => n !== current) : [...saved, current].sort((a, b) => a - b));
+  }
+
+  function toggleListen() {
+    if (!("speechSynthesis" in window)) {
+      setProblem("Read aloud is not available in this browser.");
+      return;
+    }
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    if (!currentPageText) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(currentPageText);
+    utterance.rate = 0.95;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+    setSpeaking(true);
+  }
 
   return (
     <Shell wide={wide} extra={
@@ -227,22 +334,62 @@ export function ReaderPage() {
         <small>{progress}% read</small>
         <progress value={progress} max={100} />
         <h3>Chapters</h3>
-        {chapters.map((c, i) => <button key={i} className={c === chapter ? "on" : ""} onClick={() => setPage(c.page)}>{i + 1}. {c.title}</button>)}
+        {chapters.map((c, i) => <button key={i} className={c.page === current ? "on" : ""} onClick={() => setPage(c.page)}>{i + 1}. {c.title}</button>)}
+        <h3>Saved pages</h3>
+        {bookmarks.length ? bookmarks.map((p) => <button key={p} className={p === current ? "on" : ""} onClick={() => setPage(p)}>Page {p}</button>) : <small>No bookmarks yet.</small>}
       </>
     }>
-      <article className={`lib-read tpl-${data?.content?.attrs?.template ?? "blank"}`}>
-        {(error || problem) && <p role="alert">{error || problem}</p>}
-        <header>
+      <article className={`lib-read tpl-${data?.content?.attrs?.template ?? "blank"} theme-${theme} type-${typeface}`}>
+        {(error || problem) && <p role="alert" className="reader-alert">{error || problem}</p>}
+        {!data && !error && <p className="reader-loading">Opening your book…</p>}
+        <div className="reader-studio-head">
+          <div>
+            <span className="reader-studio-kicker">OURSTORY · READING STUDIO</span>
+            <p>Make this reading session yours.</p>
+          </div>
+          <div className="reader-studio-tools">
+            <label>Theme
+              <select aria-label="Reading theme" value={theme} onChange={(e) => setTheme(e.target.value as ReaderTheme)}>
+                <option value="midnight">Midnight</option>
+                <option value="paper">Paper</option>
+                <option value="sepia">Sepia</option>
+              </select>
+            </label>
+            <label>Typeface
+              <select aria-label="Reading typeface" value={typeface} onChange={(e) => setTypeface(e.target.value as ReaderTypeface)}>
+                <option value="literary">Literary</option>
+                <option value="modern">Modern</option>
+              </select>
+            </label>
+            <label>Spacing
+              <select aria-label="Line spacing" value={lineSpacing} onChange={(e) => setLineSpacing(e.target.value)}>
+                <option value="1.55">Compact</option>
+                <option value="1.75">Relaxed</option>
+                <option value="1.95">Open</option>
+              </select>
+            </label>
+            <button onClick={toggleBookmark} className={isBookmarked ? "reader-tool-on" : ""}>{isBookmarked ? "★ Saved" : "☆ Bookmark"}</button>
+            <button onClick={toggleListen}>{speaking ? "■ Stop audio" : "▷ Listen"}</button>
+            <button onClick={() => setWide(!wide)}>{wide ? "Exit focus" : "Focus mode"}</button>
+          </div>
+        </div>
+        <header className="reader-page-heading">
           <div><small>{data?.book.title}</small><h1>{chapter?.title ?? data?.book.title}</h1></div>
-          <button onClick={() => setWide(!wide)}>{wide ? "Show panels" : "Full screen"}</button>
-          <button aria-label="Smaller text" onClick={() => setSize(Math.max(15, size - 2))}>A−</button>
-          <button aria-label="Larger text" onClick={() => setSize(Math.min(27, size + 2))}>A+</button>
+          <div className="reader-page-tools">
+            <button aria-label="Smaller text" onClick={() => setSize(Math.max(15, size - 2))}>A−</button>
+            <span>{size}px</span>
+            <button aria-label="Larger text" onClick={() => setSize(Math.min(27, size + 2))}>A+</button>
+          </div>
         </header>
+        <div className="reader-progress-row">
+          <progress value={progress} max={100} />
+          <span>{progress}% · Page {current} of {pages.length}</span>
+        </div>
         <div className="lib-book">
           <div
             ref={sheet}
             className="lib-sheet"
-            style={{ fontSize: size }}
+            style={{ fontSize: size, "--reader-line-height": lineSpacing } as React.CSSProperties}
             onPointerDown={(e) => { if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY }; }}
             onPointerMove={(e) => {
               if (!drag.current) return;
@@ -259,9 +406,9 @@ export function ReaderPage() {
           </div>
         </div>
         <div className="lib-turn">
-          <button disabled={current <= 1} onClick={() => turn(-1)}>Previous</button>
-          <span>Page {current} of {pages.length}</span>
-          <button disabled={current >= pages.length} onClick={() => turn(1)}>Next</button>
+          <button disabled={current <= 1} onClick={() => turn(-1)}>← Previous</button>
+          <span>Use ← and → keys to turn pages</span>
+          <button disabled={current >= pages.length} onClick={() => turn(1)}>Next →</button>
         </div>
         {marked.length > 0 && (
           <div className="lib-marks">Pages with comments:
@@ -270,18 +417,31 @@ export function ReaderPage() {
         )}
       </article>
 
-      <aside className="lib-side">
-        <h3>Book preview</h3>
+      <aside className="lib-side reader-side-panel">
+        <span className="reader-panel-kicker">YOUR SESSION</span>
+        <h3>Reading now</h3>
         {data && <Cover title={data.book.title} author={data.book.owner.name} url={data.book.coverImageUrl} />}
-        <p><b>{stats?.reads ?? 0}</b> readers, <b>{stats?.readingNow.length ?? 0}</b> reading now, <b>{others}</b> on this page</p>
-        <div className="lib-stars">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} aria-label={`Rate ${n} out of 5`} className={n <= (stats?.myRating ?? 0) ? "on" : ""} onClick={() => act("/rate", "POST", { stars: n })}>★</button>
-          ))}
+        <div className="reader-presence-stats">
+          <div><b>{stats?.reads ?? 0}</b><span>Readers</span></div>
+          <div><b>{stats?.readingNow.length ?? 0}</b><span>Online</span></div>
+          <div><b>{others}</b><span>On this page</span></div>
         </div>
-        <p>{stats?.ratings ? `${stats.rating.toFixed(1)} average from ${stats.ratings} ${stats.ratings === 1 ? "rating" : "ratings"}` : "No ratings yet."}</p>
+        <div className="reader-rating-block">
+          <h3>Rate this story</h3>
+          <div className="lib-stars">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} aria-label={`Rate ${n} out of 5`} className={n <= (stats?.myRating ?? 0) ? "on" : ""} onClick={() => act("/rate", "POST", { stars: n })}>★</button>
+            ))}
+          </div>
+          <p>{stats?.ratings ? `${stats.rating.toFixed(1)} average · ${stats.ratings} ${stats.ratings === 1 ? "rating" : "ratings"}` : "Be the first to rate this story."}</p>
+        </div>
         <h3>Book details</h3>
         {data && <Details item={data} />}
+        <div className="reader-notes-cta">
+          <b>Notes & discussion</b>
+          <p>Leave a public comment or keep a private note on this page.</p>
+          <button className="lib-gold" onClick={() => setOpen(true)}>Open notes ({here.length})</button>
+        </div>
       </aside>
 
       {popup && !open && (
@@ -290,10 +450,10 @@ export function ReaderPage() {
         </button>
       )}
       {open && (
-        <section className="lib-float" aria-label="Comments">
-          <header><h3>Comments on page {current}</h3><button onClick={() => setOpen(false)}>Close</button></header>
+        <section className="lib-float" aria-label="Comments and private notes">
+          <header><h3>Notes on page {current}</h3><button onClick={() => setOpen(false)}>Close</button></header>
           <div className="lib-list">
-            {here.length === 0 && <p>No comments on this page yet. Be the first.</p>}
+            {here.length === 0 && <p>No notes on this page yet. Add the first one.</p>}
             {here.map((c) => (
               <div key={c.id} className="lib-note">
                 <b>{c.mine ? "You" : c.name}</b>{c.isPrivate && <em> private note</em>}
@@ -302,12 +462,12 @@ export function ReaderPage() {
               </div>
             ))}
           </div>
-          <textarea rows={2} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="Write a comment about this page" />
+          <textarea rows={2} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="Write a thought about this page…" />
           <label><input type="checkbox" checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} /> Private note (only you can see it)</label>
-          <button className="lib-gold" disabled={!text.trim()} onClick={() => act("/comments", "POST", { page: current, text, isPrivate }).then(() => setText(""))}>Post</button>
+          <button className="lib-gold" disabled={!text.trim()} onClick={() => act("/comments", "POST", { page: current, text, isPrivate }).then(() => setText(""))}>Save note</button>
         </section>
       )}
-      {!open && <button className="lib-fab" onClick={() => setOpen(true)}>Comments ({here.length})</button>}
+      {!open && <button className="lib-fab" onClick={() => setOpen(true)}>Notes ({here.length})</button>}
     </Shell>
   );
 }

@@ -10,7 +10,7 @@ import CreateRoomPage from "./pages/CreateRoomPage";
 import RoomDetailsPage from "./pages/RoomDetailsPage";
 import RoomEditorPage from "./pages/RoomEditorPage";
 
-import LibraryPage, { ReaderPage } from "./pages/LibraryPage";
+import LibraryPage, { ReaderRoute } from "./pages/LibraryPage";
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -28,7 +28,7 @@ function AppRoutes() {
         <Route path="/profile" element={<DashboardPage />} />
         <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
         <Route path="/library" element={<LibraryPage />} />
-        <Route path="/library/:bookId" element={<ReaderPage />} />
+        <Route path="/library/:bookId" element={<ReaderRoute />} />
         <Route path="/books/new" element={<CreateBookPage />} />
         <Route path="/books/:bookId" element={<BookDetailsPage />} />
         <Route path="/rooms/new" element={<CreateRoomPage />} />

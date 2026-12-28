@@ -29,7 +29,7 @@ export default function LoginPage() {
   return (
     <main className="auth-layout">
       <Link className="brand auth-brand" to="/">
-        <span className="brand-mark">O</span><span>ourstory</span>
+        <img className="brand-logo" src="/ourstory-mark.png" alt="" /><span>ourstory</span>
       </Link>
       <section className="auth-card">
         <div className="auth-kicker">WELCOME BACK</div>

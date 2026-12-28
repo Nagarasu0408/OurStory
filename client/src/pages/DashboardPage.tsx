@@ -124,7 +124,7 @@ export default function DashboardPage() {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" to="/library"><span className="brand-mark">O</span><span>ourstory</span></Link>
+        <Link className="brand" to="/library"><img className="brand-logo" src="/ourstory-mark.png" alt="" /><span>ourstory</span></Link>
         <div className="profile-actions">
           <Link className="button button-quiet" to="/library">Home</Link>
           <div className="user-avatar">{user?.name.slice(0, 1).toUpperCase()}</div>
